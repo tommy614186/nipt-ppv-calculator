@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIPT PPV Calculator — 病理学II 産婦人科学、遺伝子診断、人工知能</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;background:#f8f8f6;color:#2c2c2a;line-height:1.6;padding:2rem 1rem}
+.container{max-width:800px;margin:0 auto}
+h1{font-size:1.5rem;font-weight:600;margin-bottom:0.25rem}
+.subtitle{font-size:0.9rem;color:#73726c;margin-bottom:0.25rem}
+.author{font-size:0.8rem;color:#888780;margin-bottom:1.5rem}
+.controls{background:#fff;border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;border:1px solid #e8e6df}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:1.25rem}
+.row:last-child{margin-bottom:0}
+.lbl{font-size:0.85rem;color:#5f5e5a;min-width:110px;font-weight:500}
+.slider{flex:1;-webkit-appearance:none;height:6px;border-radius:3px;background:#e8e6df;outline:none}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#185FA5;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.slider::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#185FA5;cursor:pointer;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.2)}
+.val{font-size:0.9rem;font-weight:600;min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.results{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:1.5rem}
+.card{background:#fff;border-radius:12px;padding:1.25rem;text-align:center;border:1px solid #e8e6df}
+.card-label{font-size:0.75rem;color:#888780;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.25rem}
+.card-value{font-size:2rem;font-weight:700;margin-bottom:0.1rem;transition:color 0.3s}
+.card-sub{font-size:0.8rem;color:#888780}
+.ppv-color{color:#185FA5}
+.npv-color{color:#0F6E56}
+.ratio-color{color:#993C1D}
+.bar-section{background:#fff;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;border:1px solid #e8e6df}
+.bar-label{font-size:0.85rem;color:#5f5e5a;margin-bottom:0.5rem;font-weight:500}
+.bar-wrap{height:36px;background:#f1efe8;border-radius:8px;overflow:hidden;display:flex;margin-bottom:0.5rem}
+.bar-tp{height:100%;background:#185FA5;transition:width 0.4s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:0.75rem;font-weight:600;min-width:0}
+.bar-fp{height:100%;background:#F09595;transition:width 0.4s ease;display:flex;align-items:center;justify-content:center;color:#501313;font-size:0.75rem;font-weight:600;min-width:0}
+.legend{display:flex;gap:20px;font-size:0.8rem;color:#5f5e5a}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:middle}
+.presets{background:#fff;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;border:1px solid #e8e6df}
+.presets h3{font-size:0.85rem;color:#5f5e5a;margin-bottom:0.75rem;font-weight:500}
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.preset-btn{padding:0.6rem 1rem;border:1px solid #d3d1c7;border-radius:8px;background:#fff;cursor:pointer;font-size:0.8rem;color:#2c2c2a;transition:all 0.2s;text-align:left;font-family:inherit}
+.preset-btn:hover{background:#f1efe8;border-color:#b4b2a9}
+.preset-btn:active{transform:scale(0.98)}
+.preset-btn .age{font-weight:600;display:block;margin-bottom:2px}
+.preset-btn .prev{color:#888780;font-size:0.75rem}
+.interpretation{background:#fff;border-radius:12px;padding:1.25rem;border:1px solid #e8e6df;margin-bottom:1.5rem}
+.interpretation h3{font-size:0.85rem;color:#5f5e5a;margin-bottom:0.5rem;font-weight:500}
+.interp-text{font-size:0.9rem;line-height:1.7;color:#444441}
+.interp-text strong{color:#185FA5;font-weight:600}
+.formula{background:#f8f8f6;border-radius:8px;padding:1rem;margin-bottom:1.5rem;font-size:0.85rem;color:#5f5e5a;text-align:center;border:1px solid #e8e6df}
+.formula .math{font-family:"Times New Roman",serif;font-size:1.1rem;color:#2c2c2a;margin:0.5rem 0}
+.footer{font-size:0.75rem;color:#b4b2a9;text-align:center;margin-top:1rem;line-height:1.8;border-top:1px solid #e8e6df;padding-top:1rem}
+@media(max-width:600px){
+  .results{grid-template-columns:1fr}
+  .card-value{font-size:1.5rem}
+  .row{flex-wrap:wrap}
+  .lbl{min-width:100%}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>NIPT PPV Calculator</h1>
+  <p class="subtitle">出生前検査の陽性的中率をリアルタイムでシミュレーション</p>
+  <p class="author">東北大学医学部3年 病理学II「産婦人科学、遺伝子診断、人工知能」 &mdash; T. Takahashi</p>
+
+  <div class="formula">
+    <div class="math">PPV = (Sensitivity &times; Prevalence) / [Sensitivity &times; Prevalence + (1 &minus; Specificity) &times; (1 &minus; Prevalence)]</div>
+    同じ検査性能でも、事前確率（有病率）でPPVは劇的に変わる
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <span class="lbl">有病率 (1/N)</span>
+      <input type="range" class="slider" min="20" max="2000" value="250" step="5" id="prev" oninput="calc()">
+      <span class="val" id="prev-out">1/250</span>
+    </div>
+    <div class="row">
+      <span class="lbl">感度 (Se)</span>
+      <input type="range" class="slider" min="50" max="100" value="99.0" step="0.1" id="sens" oninput="calc()">
+      <span class="val" id="sens-out">99.0%</span>
+    </div>
+    <div class="row">
+      <span class="lbl">特異度 (Sp)</span>
+      <input type="range" class="slider" min="95.0" max="99.99" value="99.94" step="0.01" id="spec" oninput="calc()">
+      <span class="val" id="spec-out">99.94%</span>
+    </div>
+  </div>
+
+  <div class="results">
+    <div class="card">
+      <div class="card-label">PPV（陽性的中率）</div>
+      <div class="card-value ppv-color" id="ppv">86.9%</div>
+      <div class="card-sub">high chanceの信頼度</div>
+    </div>
+    <div class="card">
+      <div class="card-label">NPV（陰性的中率）</div>
+      <div class="card-value npv-color" id="npv">99.996%</div>
+      <div class="card-sub">low chanceの信頼度</div>
+    </div>
+    <div class="card">
+      <div class="card-label">陽性 1000人中</div>
+      <div class="card-value ratio-color" id="ratio">869 : 131</div>
+      <div class="card-sub">TP : FP</div>
+    </div>
+  </div>
+
+  <div class="bar-section">
+    <div class="bar-label">high chance と出た集団の内訳</div>
+    <div class="bar-wrap">
+      <div class="bar-tp" id="bar-tp" style="width:86.9%"><span id="tp-label">87%</span></div>
+      <div class="bar-fp" id="bar-fp" style="width:13.1%"><span id="fp-label">13%</span></div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:#185FA5"></span>真陽性（TP）— 本当に異常あり</span>
+      <span><span class="dot" style="background:#F09595"></span>偽陽性（FP）— 異常なし</span>
+    </div>
+  </div>
+
+  <div class="presets">
+    <h3>臨床シナリオ（プリセット）</h3>
+    <div class="preset-grid">
+      <button class="preset-btn" onclick="preset(1000,99.0,99.94)">
+        <span class="age">25歳 低リスク</span>
+        <span class="prev">T21有病率 1/1000</span>
+      </button>
+      <button class="preset-btn" onclick="preset(250,99.0,99.94)">
+        <span class="age">30歳 一般集団</span>
+        <span class="prev">T21有病率 1/250</span>
+      </button>
+      <button class="preset-btn" onclick="preset(70,99.0,99.94)">
+        <span class="age">40歳 高齢妊婦</span>
+        <span class="prev">T21有病率 1/70</span>
+      </button>
+      <button class="preset-btn" onclick="preset(25,99.0,99.94)">
+        <span class="age">NT増大 + 高齢</span>
+        <span class="prev">T21有病率 1/25</span>
+      </button>
+      <button class="preset-btn" onclick="preset(250,78.9,94.6)">
+        <span class="age">従来screening（30歳）</span>
+        <span class="prev">Se 78.9%, Sp 94.6%</span>
+      </button>
+      <button class="preset-btn" onclick="preset(250,99.0,99.94)">
+        <span class="age">cfDNA / NIPT（30歳）</span>
+        <span class="prev">Se 99%, Sp 99.94%</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="interpretation">
+    <h3>臨床的解釈</h3>
+    <p class="interp-text" id="interp"></p>
+  </div>
+
+  <div class="footer">
+    NEXT study参考値: Norton ME et al. N Engl J Med. 2015;372:1589-97. PMID: 25830321<br>
+    cfDNA: AUC 0.999, Se 100%, Sp 99.94%, FPR 0.06% / 従来screening: AUC 0.958, Se 78.9%, Sp 94.6%<br><br>
+    東北大学医学部 病理学II「産婦人科学、遺伝子診断、人工知能」講義教材<br>
+    T. Takahashi | 2026
+  </div>
+</div>
+
+<script>
+function calc(){
+  var N=+document.getElementById('prev').value;
+  var se=+document.getElementById('sens').value/100;
+  var sp=+document.getElementById('spec').value/100;
+  var p=1/N;
+  var ppv=(se*p)/(se*p+(1-sp)*(1-p));
+  var npv=(sp*(1-p))/((1-se)*p+sp*(1-p));
+  var tp1000=Math.round(ppv*1000);
+  var fp1000=1000-tp1000;
+  var ppvPct=(ppv*100);
+  var tpPct=Math.round(ppv*100);
+  var fpPct=100-tpPct;
+
+  document.getElementById('prev-out').textContent='1/'+N;
+  document.getElementById('sens-out').textContent=(se*100).toFixed(1)+'%';
+  document.getElementById('spec-out').textContent=(sp*100).toFixed(2)+'%';
+  document.getElementById('ppv').textContent=ppvPct.toFixed(1)+'%';
+  document.getElementById('npv').textContent=(npv*100).toFixed(3)+'%';
+  document.getElementById('ratio').textContent=tp1000+' : '+fp1000;
+
+  document.getElementById('bar-tp').style.width=tpPct+'%';
+  document.getElementById('bar-fp').style.width=fpPct+'%';
+  document.getElementById('tp-label').textContent=tpPct+'%';
+  document.getElementById('fp-label').textContent=fpPct > 3 ? fpPct+'%' : '';
+
+  var ppvEl=document.getElementById('ppv');
+  if(ppvPct>=90) ppvEl.style.color='#0F6E56';
+  else if(ppvPct>=70) ppvEl.style.color='#185FA5';
+  else if(ppvPct>=50) ppvEl.style.color='#BA7517';
+  else ppvEl.style.color='#A32D2D';
+
+  var interp=document.getElementById('interp');
+  var msg='';
+  if(ppvPct>=90){
+    msg='有病率 1/'+N+' の集団で、この検査が <strong>high chance</strong> を返した場合、実際に異常がある確率は約 <strong>'+tpPct+'%</strong> です。事前確率が高いため陽性の信頼度は高いですが、それでも <strong>'+fpPct+'%は偽陽性</strong> です。確認検査は必須です。';
+  } else if(ppvPct>=70){
+    msg='有病率 1/'+N+' の集団では、high chance の <strong>'+tpPct+'%が真陽性</strong>、<strong>'+fpPct+'%が偽陽性</strong> です。「ほぼ確定」とは言えません。患者には「確率が上がった結果であり、確認検査で初めて確定する」と伝えます。';
+  } else if(ppvPct>=50){
+    msg='有病率 1/'+N+' の低リスク集団では、PPVが <strong>'+ppvPct.toFixed(1)+'%</strong> まで下がります。high chance 100人中 <strong>'+fpPct+'人が偽陽性</strong> です。この集団でのNIPT陽性は特に慎重な説明が必要です。';
+  } else {
+    msg='有病率 1/'+N+' の非常に低リスクな集団では、PPVは <strong>'+ppvPct.toFixed(1)+'%</strong> と低くなります。陽性の<strong>半数以上が偽陽性</strong>になりえます。検査前に「低リスク集団でのscreeningの限界」を十分に説明する必要があります。';
+  }
+  interp.innerHTML=msg;
+}
+
+function preset(n,se,sp){
+  document.getElementById('prev').value=n;
+  document.getElementById('sens').value=se;
+  document.getElementById('spec').value=sp;
+  calc();
+}
+
+calc();
+</script>
+</body>
+</html>
